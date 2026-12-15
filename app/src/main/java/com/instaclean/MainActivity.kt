@@ -102,7 +102,7 @@ class MainActivity : Activity() {
         val message = TextView(this).apply {
             text = "Copied"
             textSize = 14f
-            typeface = Typeface.DEFAULT_MEDIUM
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
             setTextColor(Color.WHITE)
             gravity = Gravity.CENTER
         }
