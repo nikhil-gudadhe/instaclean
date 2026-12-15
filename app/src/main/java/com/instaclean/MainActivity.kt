@@ -1,23 +1,32 @@
-
 package com.instaclean
 
 import android.app.Activity
-import android.content.ComponentName
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.view.Gravity
+import android.widget.FrameLayout
 import android.widget.TextView
 import android.widget.Toast
 
 class MainActivity : Activity() {
 
+    private val handler = Handler(Looper.getMainLooper())
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        handleIncomingShare(intent)
-
-        // Normal app launch: show a simple welcome screen.
         if (intent?.action == Intent.ACTION_MAIN) {
             showWelcomeScreen()
+        } else {
+            handleIncomingShare(intent)
         }
     }
 
@@ -28,11 +37,15 @@ class MainActivity : Activity() {
     }
 
     private fun handleIncomingShare(incomingIntent: Intent?) {
+
         if (incomingIntent == null) return
 
         val sharedText = when (incomingIntent.action) {
+
             Intent.ACTION_SEND ->
-                incomingIntent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()
+                incomingIntent.getCharSequenceExtra(
+                    Intent.EXTRA_TEXT
+                )?.toString()
 
             Intent.ACTION_PROCESS_TEXT ->
                 incomingIntent.getCharSequenceExtra(
@@ -42,56 +55,105 @@ class MainActivity : Activity() {
             else -> null
         }
 
-        if (sharedText.isNullOrBlank()) return
+        if (sharedText.isNullOrBlank()) {
+            showError("No Instagram link received.")
+            return
+        }
 
         val result = InstagramUrlCleaner.clean(sharedText)
 
         if (!result.success || result.cleanedUrl == null) {
-            Toast.makeText(
-                this,
-                result.message,
-                Toast.LENGTH_LONG
-            ).show()
-            finish()
+            showError(result.message)
             return
         }
 
-        openAndroidShareSheet(result.cleanedUrl)
+        copyToClipboard(result.cleanedUrl)
+
+        showCopiedTick()
     }
 
-    private fun openAndroidShareSheet(cleanedUrl: String) {
-        val shareIntent = Intent(Intent.ACTION_SEND).apply {
-            type = "text/plain"
-            putExtra(Intent.EXTRA_TEXT, cleanedUrl)
-        }
+    private fun copyToClipboard(url: String) {
 
-        val chooser = Intent.createChooser(
-            shareIntent,
-            "Share cleaned Instagram link"
+        val clipboard = getSystemService(
+            Context.CLIPBOARD_SERVICE
+        ) as ClipboardManager
+
+        val clip = ClipData.newPlainText(
+            "Clean Instagram URL",
+            url
         )
 
-        // Prevent InstaClean from appearing as a target
-        // inside its own sharing panel.
-        chooser.putExtra(
-            Intent.EXTRA_EXCLUDE_COMPONENTS,
-            arrayOf(ComponentName(this, MainActivity::class.java))
-        )
+        clipboard.setPrimaryClip(clip)
+    }
 
-        try {
-            startActivity(chooser)
-        } catch (e: Exception) {
-            Toast.makeText(
-                this,
-                "Unable to open sharing options.",
-                Toast.LENGTH_LONG
-            ).show()
+    private fun showCopiedTick() {
+
+        val density = resources.displayMetrics.density
+        val iconSize = (64 * density).toInt()
+
+        val tick = TextView(this).apply {
+
+            text = "✓"
+            textSize = 34f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(Color.WHITE)
+
+            gravity = Gravity.CENTER
+
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(Color.rgb(34, 197, 94))
+            }
+
+            layoutParams = FrameLayout.LayoutParams(
+                iconSize,
+                iconSize,
+                Gravity.CENTER
+            )
         }
 
-        finish()
+        val root = FrameLayout(this).apply {
+            setBackgroundColor(Color.TRANSPARENT)
+            addView(tick)
+        }
+
+        setContentView(root)
+
+        // Subtle scale-in animation
+        tick.scaleX = 0.5f
+        tick.scaleY = 0.5f
+        tick.alpha = 0f
+
+        tick.animate()
+            .scaleX(1f)
+            .scaleY(1f)
+            .alpha(1f)
+            .setDuration(180)
+            .start()
+
+        // Close automatically after confirmation
+        handler.postDelayed({
+            finish()
+        }, 900)
+    }
+
+    private fun showError(message: String) {
+
+        Toast.makeText(
+            this,
+            message,
+            Toast.LENGTH_LONG
+        ).show()
+
+        handler.postDelayed({
+            finish()
+        }, 1500)
     }
 
     private fun showWelcomeScreen() {
+
         val welcome = TextView(this).apply {
+
             text = """
                 InstaClean
 
@@ -102,15 +164,21 @@ class MainActivity : Activity() {
                 1. Open Instagram.
                 2. Tap Share on a Reel or post.
                 3. Select InstaClean.
-                4. Choose WhatsApp or another app.
+                4. Your cleaned link is copied automatically.
 
-                InstaClean will clean the link automatically.
+                Just one tap!
             """.trimIndent()
 
             textSize = 18f
+            setTextColor(Color.BLACK)
             setPadding(40, 60, 40, 40)
         }
 
         setContentView(welcome)
+    }
+
+    override fun onDestroy() {
+        handler.removeCallbacksAndMessages(null)
+        super.onDestroy()
     }
 }
