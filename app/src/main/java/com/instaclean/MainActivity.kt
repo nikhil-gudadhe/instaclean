@@ -5,20 +5,11 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
-import android.graphics.Color
-import android.graphics.Typeface
-import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
-import android.os.Handler
-import android.os.Looper
-import android.view.Gravity
-import android.widget.FrameLayout
 import android.widget.TextView
 import android.widget.Toast
 
 class MainActivity : Activity() {
-
-    private val handler = Handler(Looper.getMainLooper())
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -38,7 +29,10 @@ class MainActivity : Activity() {
 
     private fun handleIncomingShare(incomingIntent: Intent?) {
 
-        if (incomingIntent == null) return
+        if (incomingIntent == null) {
+            finish()
+            return
+        }
 
         val sharedText = when (incomingIntent.action) {
 
@@ -69,7 +63,8 @@ class MainActivity : Activity() {
 
         copyToClipboard(result.cleanedUrl)
 
-        showCopiedTick()
+        // Close immediately. Android handles clipboard feedback.
+        finish()
     }
 
     private fun copyToClipboard(url: String) {
@@ -86,57 +81,6 @@ class MainActivity : Activity() {
         clipboard.setPrimaryClip(clip)
     }
 
-    private fun showCopiedTick() {
-
-        val density = resources.displayMetrics.density
-        val iconSize = (64 * density).toInt()
-
-        val tick = TextView(this).apply {
-
-            text = "✓"
-            textSize = 34f
-            typeface = Typeface.DEFAULT_BOLD
-            setTextColor(Color.WHITE)
-
-            gravity = Gravity.CENTER
-
-            background = GradientDrawable().apply {
-                shape = GradientDrawable.OVAL
-                setColor(Color.rgb(34, 197, 94))
-            }
-
-            layoutParams = FrameLayout.LayoutParams(
-                iconSize,
-                iconSize,
-                Gravity.CENTER
-            )
-        }
-
-        val root = FrameLayout(this).apply {
-            setBackgroundColor(Color.TRANSPARENT)
-            addView(tick)
-        }
-
-        setContentView(root)
-
-        // Subtle scale-in animation
-        tick.scaleX = 0.5f
-        tick.scaleY = 0.5f
-        tick.alpha = 0f
-
-        tick.animate()
-            .scaleX(1f)
-            .scaleY(1f)
-            .alpha(1f)
-            .setDuration(180)
-            .start()
-
-        // Close automatically after confirmation
-        handler.postDelayed({
-            finish()
-        }, 900)
-    }
-
     private fun showError(message: String) {
 
         Toast.makeText(
@@ -145,9 +89,7 @@ class MainActivity : Activity() {
             Toast.LENGTH_LONG
         ).show()
 
-        handler.postDelayed({
-            finish()
-        }, 1500)
+        finish()
     }
 
     private fun showWelcomeScreen() {
@@ -170,15 +112,10 @@ class MainActivity : Activity() {
             """.trimIndent()
 
             textSize = 18f
-            setTextColor(Color.BLACK)
+            setTextColor(android.graphics.Color.BLACK)
             setPadding(40, 60, 40, 40)
         }
 
         setContentView(welcome)
-    }
-
-    override fun onDestroy() {
-        handler.removeCallbacksAndMessages(null)
-        super.onDestroy()
     }
 }
