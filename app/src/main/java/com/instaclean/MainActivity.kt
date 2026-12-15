@@ -5,7 +5,12 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
+import android.view.Gravity
+import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 
@@ -63,7 +68,8 @@ class MainActivity : Activity() {
 
         copyToClipboard(result.cleanedUrl)
 
-        // Close immediately. Android handles clipboard feedback.
+        showCopiedToast()
+
         finish()
     }
 
@@ -79,6 +85,64 @@ class MainActivity : Activity() {
         )
 
         clipboard.setPrimaryClip(clip)
+    }
+
+    private fun showCopiedToast() {
+
+        val density = resources.displayMetrics.density
+
+        val icon = TextView(this).apply {
+            text = "✓"
+            textSize = 16f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(Color.rgb(74, 222, 128))
+            gravity = Gravity.CENTER
+        }
+
+        val message = TextView(this).apply {
+            text = "Copied"
+            textSize = 14f
+            typeface = Typeface.DEFAULT_MEDIUM
+            setTextColor(Color.WHITE)
+            gravity = Gravity.CENTER
+        }
+
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            setPadding(
+                (18 * density).toInt(),
+                (10 * density).toInt(),
+                (18 * density).toInt(),
+                (10 * density).toInt()
+            )
+
+            background = GradientDrawable().apply {
+                setColor(Color.rgb(38, 38, 38))
+                cornerRadius = 50 * density
+            }
+
+            addView(
+                icon,
+                LinearLayout.LayoutParams(
+                    (24 * density).toInt(),
+                    (24 * density).toInt()
+                )
+            )
+
+            addView(message)
+        }
+
+        Toast(this).apply {
+            duration = Toast.LENGTH_SHORT
+            view = container
+            setGravity(
+                Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL,
+                0,
+                (80 * density).toInt()
+            )
+            show()
+        }
     }
 
     private fun showError(message: String) {
@@ -112,7 +176,7 @@ class MainActivity : Activity() {
             """.trimIndent()
 
             textSize = 18f
-            setTextColor(android.graphics.Color.BLACK)
+            setTextColor(Color.BLACK)
             setPadding(40, 60, 40, 40)
         }
 
